@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kantin Food Mate - Pesan Makanan Online</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @keyframes pulse-bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        .animate-open-pop {
+            animation: pulse-bounce 1.5s infinite ease-in-out;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 font-sans relative">
+
+<div id="openBadge" class="hidden fixed bottom-5 right-5 z-40 bg-emerald-500 text-white px-5 py-3 rounded-full shadow-2xl flex items-center space-x-3 border-2 border-white animate-open-pop">
+    <span class="relative flex h-3 w-3">
+      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+      <span class="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
+    </span>
+    <span class="font-black tracking-wider text-base">OPEN NOW</span>
+</div>
+
+<header class="bg-orange-600 text-white shadow-md sticky top-0 z-50">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+        <h1 class="text-2xl font-bold flex items-center">
+            <i class="fa-solid fa-utensils mr-2"></i> Food Mate
+        </h1>
+        <button onclick="toggleCart()" class="bg-orange-700 px-4 py-2 rounded-lg font-medium flex items-center hover:bg-orange-800 transition">
+            <i class="fa-solid fa-cart-shopping mr-2"></i> Keranjang
+            <span id="cart-count" class="ml-2 bg-white text-orange-600 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+    </div>
+</header>
+
+<main class="container mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+    <div class="lg:col-span-2">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-bold text-gray-800">Menu Makanan & Minuman</h2>
+            <span id="store-status-tag" class="text-xs px-3 py-1 rounded-full font-bold"></span>
+        </div>
+        <div id="menu-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </div>
+
+    <div id="cart-section" class="bg-white p-6 rounded-xl shadow-md h-fit sticky top-24">
+        <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Pesanan Anda</h2>
+        <div id="cart-items" class="space-y-4 mb-4 max-h-60 overflow-y-auto">
+            <p class="text-gray-500 text-sm italic">Keranjang masih kosong.</p>
+        </div>
+
+        <div class="border-t pt-4">
+            <div class="flex justify-between font-bold text-lg text-gray-800 mb-4">
+                <span>Total:</span>
+                <span id="cart-total">Rp 0</span>
+            </div>
+
+            <button id="checkoutButton" onclick="openCheckout()" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-3 rounded-lg font-bold transition">
+                <i class="fa-solid fa-credit-card mr-2"></i>
+                <span id="checkoutButtonText">Checkout</span>
+            </button>
+            <p id="checkoutStatus" class="text-center text-xs mt-2 text-gray-500"></p>
+        </div>
+    </div>
+</main>
+
+<div id="seblakModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col">
+        <div class="p-5 border-b flex justify-between items-center">
+            <div>
+                <h3 class="text-lg font-bold text-gray-800">Pilih Topping Seblak</h3>
+                <p class="text-xs text-gray-500">Harga dasar: Rp 1.000</p>
+            </div>
+            <button onclick="closeSeblakModal()" class="text-gray-500 hover:text-gray-700 text-xl">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        
+        <div id="seblak-topping-list" class="p-5 overflow-y-auto flex-grow space-y-2">
+            </div>
+
+        <div class="p-5 border-t bg-gray-50 rounded-b-2xl">
+            <div class="flex justify-between font-bold text-base mb-3">
+                <span>Total Seblak:</span>
+                <span id="seblak-modal-total" class="text-orange-600">Rp 1.000</span>
+            </div>
+            <button onclick="submitSeblakToCart()" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-3 rounded-lg font-bold transition">
+                <i class="fa-solid fa-cart-plus mr-2"></i> Masukkan ke Keranjang
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="checkoutModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-5 border-b pb-3">
+                <h2 class="text-xl font-bold text-gray-800">Checkout Pesanan</h2>
+                <button onclick="closeCheckout()" class="text-gray-500 hover:text-gray-700 text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <label class="block font-semibold mb-1 text-sm text-gray-700">Nama</label>
+            <input id="customerName" type="text" placeholder="Masukkan nama" class="w-full border rounded-lg px-3 py-2 mb-3 text-sm focus:outline-none focus:border-orange-500">
+
+            <label class="block font-semibold mb-1 text-sm text-gray-700">Kelas / Lokasi</label>
+            <input id="customerClass" type="text" placeholder="Contoh: XI PPLG 2 Di Taman " class="w-full border rounded-lg px-3 py-2 mb-3 text-sm focus:outline-none focus:border-orange-500">
+
+            <label class="block font-semibold mb-1 text-sm text-gray-700">Catatan Pesanan</label>
+            <textarea id="orderNote" placeholder="Contoh: Tidak pedas, es dikit" class="w-full border rounded-lg px-3 py-2 mb-4 text-sm focus:outline-none focus:border-orange-500"></textarea>
+
+            <label class="block font-semibold mb-2 text-sm text-gray-700">Metode Pembayaran</label>
+            <div class="space-y-2 mb-4">
+                <label class="flex items-center border rounded-lg p-3 cursor-pointer hover:bg-gray-50">
+                    <input type="radio" name="payment" value="E-Wallet" onchange="showPaymentInfo()">
+                    <span class="ml-3 text-sm font-medium"><i class="fa-solid fa-wallet mr-2 text-purple-600"></i> E-Wallet</span>
+                </label>
+
+                <label class="flex items-center border rounded-lg p-3 cursor-pointer hover:bg-gray-50">
+                    <input type="radio" name="payment" value="COD" onchange="showPaymentInfo()">
+                    <span class="ml-3 text-sm font-medium"><i class="fa-solid fa-money-bill-wave mr-2 text-green-600"></i> COD (Bayar di Tempat)</span>
+                </label>
+            </div>
+
+            <div id="paymentInfo" class="hidden bg-orange-50 border border-orange-200 rounded-lg p-4 text-sm mb-4"></div>
+
+            <div class="border-t pt-4">
+                <div class="flex justify-between font-bold text-lg">
+                    <span>Total Bayar</span>
+                    <span id="checkoutTotal" class="text-orange-600">Rp 0</span>
+                </div>
+            </div>
+
+            <button onclick="confirmOrder()" class="w-full bg-green-600 text-white py-3 rounded-lg font-bold mt-5 hover:bg-green-700 transition flex items-center justify-center">
+                <i class="fa-brands fa-whatsapp text-lg mr-2"></i> Konfirmasi Pesanan via WA
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+const toppingsList = [
+    { name: "CIRENG", price: 1000 },
+    { name: "JAMUR", price: 1000 },
+    { name: "CILOK", price: 1000 },
+    { name: "FISH BAMBU", price: 1000 },
+    { name: "BASO IKAN", price: 1000 },
+    { name: "BASO AYAM", price: 1000 },
+    { name: "SCALOP", price: 1000 },
+    { name: "OTAK-OTAK", price: 1000 },
+    { name: "KEMBANG CUMI", price: 1000 },
+    { name: "TOFU", price: 1000 },
+    { name: "CHIKUWA", price: 1000 },
+    { name: "CIBAWANG", price: 1000 },
+    { name: "TEMPURA", price: 1000 },
+    { name: "SOSIS PENDEK", price: 2000 },
+    { name: "JAMUR ENOKI", price: 2000 },
+    { name: "CRAB STICK", price: 2000 },
+    { name: "TAHU BAKSO", price: 2000 },
+    { name: "CEKER", price: 2000 },
+    { name: "WONTON", price: 2500 },
+    { name: "UDANG GULUNG", price: 2500 },
+    { name: "EKOR UDANG", price: 2500 },
+    { name: "DUMPLING AYAM", price: 2500 },
+    { name: "ODENG", price: 2500 },
+    { name: "DUMPLING KEJU", price: 2500 },
+    { name: "SAYAP AYAM", price: 3000 },
+    { name: "BALUNGAN", price: 4000 },
+    { name: "SOSIS DILAMO", price: 5000 },
+    { name: "SOSIS JUMBO", price: 5000 },
+    { name: "BAKSO JUMBO", price: 5000 }
+];
+
+const menus = [
+    { id: 1, name: "Nasi Goreng", price: 15000, category: "Makanan", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQV4MoyndXxZLw1xMLrjBFj3vM1rn3G18g47wyVhMGgCLMDd5Q_LBpMvwN-&s=10" },
+    { id: 2, name: "Mie Ayam Bakso", price: 13000, category: "Makanan", image: "https://i.pinimg.com/736x/02/73/7c/02737ced46ba22ab6e21f86aefdbcc28.jpg" },
+    { id: 3, name: "Ayam Geprek + Nasi", price: 18000, category: "Makanan", image: "https://www.shutterstock.com/image-photo/ayam-geprek-popular-street-food-260nw-2279218617.jpg" },
+    { id: 4, name: "Es Teh Manis", price: 4000, category: "Minuman", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQrbIjr7x-6HPidXdqSkhor2CXzT7rENC9y_RUZbD7OHA&s=10" },
+    { id: 5, name: "Es Jeruk Peras", price: 6000, category: "Minuman", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSu5LH4DvyYq5FdOa7CZrXk9aoDaWKyOYBS5sJyKZZKPg&s=10" },
+    { id: 6, name: "Jus Berbagai Varian", price: 10000, category: "Minuman", image: "https://cdn.phototourl.com/free/2026-08-27-aabfcc31-8843-406a-a9dd-96d04dd644a6.jpg" },
+    { id: 7, name: "Seblak Prasmanan", price: 1000, category: "Makanan", isSeblak: true, image: "https://i.gojekapi.com/darkroom/gofood-indonesia/v2/images/uploads/faba6567-e347-4a9b-bbaf-d0e4d88d2419_Go-Biz_20240522_131721.jpeg" },
+    { id: 8, name: "Cireng", price: 5000, category: "Makanan", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQtz1_YeAmVb4cMqly9CFhwFFxWwh5JeFZvc_BaDNgmhg&s=10" },
+    { id: 9, name: "Risol Mayo", price: 5000, category: "Makanan", image: "https://awsimages.detik.net.id/community/media/visual/2023/04/12/risol-mayo_43.jpeg?w=600&q=90" },
+    { id: 10, name: "Pisang Coklat", price: 5000, category: "Makanan", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQVtSPX4lRn4ZhSnP_vKGn8H-X9fTV4saQVKBNxGKE9gQ&s=10" },
+    { id: 11, name: "Mendoan", price: 5000, category: "Makanan", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTjom06JxTl19-EkP-1GN17RASiCWOHxhZLvAMaPWkYrg&s=10" },
+    { id: 12, name: "Es Marimas", price: 2000, category: "Minuman", image: "https://cdn.phototourl.com/free/2026-08-27-d357d6bf-4583-4198-aa9f-cd04aa74feec.jpg"}
+];
+
+let cart = [];
+
+function formatRupiah(number) {
+    return "Rp " + number.toLocaleString("id-ID");
+}
+
+function isCheckoutOpen() {
+    const now = new Date();
+    const currentMinutes = (now.getHours() * 60) + now.getMinutes();
+    const openingTime = 6 * 60;          
+    const closingTime = (15 * 60) + 15;  
+    return currentMinutes >= openingTime && currentMinutes < closingTime;
+}
+
+function renderMenu() {
+    const menuContainer = document.getElementById("menu-list");
+    menuContainer.innerHTML = "";
+    const open = isCheckoutOpen();
+  menus.forEach(item => {
+        const btnClass = open 
+            ? "bg-orange-600 hover:bg-orange-700 text-white cursor-pointer" 
+            : "bg-gray-400 text-white cursor-not-allowed opacity-60";
+        const btnText = open ? '<i class="fa-solid fa-plus mr-1"></i> Tambah' : 'Tutup';
+        const clickHandler = item.isSeblak ? `openSeblakModal()` : `addToCart(${item.id})`;
+
+        menuContainer.innerHTML += `
+        <div class="bg-white rounded-xl shadow-md overflow-hidden flex flex-col">
+            <img src="${item.image}" alt="${item.name}" class="h-36 w-full object-cover">
+            <div class="p-4 flex flex-col flex-grow">
+                <span class="text-xs bg-orange-100 text-orange-600 font-semibold px-2 py-1 rounded w-fit">${item.category}</span>
+                <h3 class="font-bold text-gray-800 mt-2">${item.name}</h3>
+                <p class="text-orange-600 font-semibold mt-1">${formatRupiah(item.price)} ${item.isSeblak ? '<span class="text-xs text-gray-400">(Mulai)</span>' : ''}</p>
+                <button ${!open ? 'disabled' : ''} id="add-btn-${item.id}" onclick="${clickHandler}" class="mt-4 py-2 rounded-lg text-sm font-medium transition duration-200 ${btnClass}">
+                    ${btnText}
+                </button>
+            </div>
+        </div>
+        `;
+    });
+}
+
+/* ================= MODAL SEBLAK LOGIC ================= */
+function openSeblakModal() {
+    if (!isCheckoutOpen()) {
+        alert("Kantin sedang tutup. Jam operasional: 06.00 - 15.15 WIB.");
+        return;
+    }
+
+    const container = document.getElementById("seblak-topping-list");
+    container.innerHTML = "";
+
+    toppingsList.forEach((top, index) => {
+        container.innerHTML += `
+        <label class="flex items-center justify-between p-2 rounded-lg border hover:bg-orange-50 cursor-pointer transition">
+            <div class="flex items-center">
+                <input type="checkbox" value="${index}" onchange="calculateSeblakTotal()" class="seblak-cb w-4 h-4 text-orange-600 rounded border-gray-300 focus:ring-orange-500">
+                <span class="ml-3 text-sm font-medium text-gray-700">${top.name}</span>
+            </div>
+            <span class="text-xs font-semibold text-orange-600">+${formatRupiah(top.price)}</span>
+        </label>
+        `;
+    });
+
+    document.getElementById("seblakModal").classList.remove("hidden");
+    calculateSeblakTotal();
+}
+
+function closeSeblakModal() {
+    document.getElementById("seblakModal").classList.add("hidden");
+}
+
+function calculateSeblakTotal() {
+    let total = 1000; // Harga Dasar
+    const checkboxes = document.querySelectorAll(".seblak-cb:checked");
+    checkboxes.forEach(cb => {
+        const index = parseInt(cb.value);
+        total += toppingsList[index].price;
+    });
+    document.getElementById("seblak-modal-total").innerText = formatRupiah(total);
+}
+
+function submitSeblakToCart() {
+    let totalPrice = 1000;
+    let selectedToppings = [];
+    const checkboxes = document.querySelectorAll(".seblak-cb:checked");
+
+    checkboxes.forEach(cb => {
+        const top = toppingsList[parseInt(cb.value)];
+        totalPrice += top.price;
+        selectedToppings.push(top.name);
+    });
+
+    const itemSeblak = {
+        cartItemId: Date.now(),
+        name: "Seblak Prasmanan",
+        price: totalPrice,
+        quantity: 1,
+        toppings: selectedToppings
+    };
+
+    cart.push(itemSeblak);
+    updateCartUI();
+    closeSeblakModal();
+}
+
+/* ================= KERANJANG LOGIC ================= */
+function addToCart(id) {
+    if (!isCheckoutOpen()) {
+        alert("Kantin sedang tutup. Jam operasional: 06.00 - 15.15 WIB.");
+        return;
+    }
+
+    const product = menus.find(item => item.id === id);
+    if (!product) return;
+
+    const cartItem = cart.find(item => item.id === id && !item.toppings);
+    if (cartItem) {
+        cartItem.quantity++;
+    } else {
+        cart.push({ ...product, cartItemId: Date.now(), quantity: 1 });
+    }
+    updateCartUI();
+}
+
+function changeQuantityByCartId(cartItemId, change) {
+    const item = cart.find(i => i.cartItemId === cartItemId);
+    if (!item) return;
+
+    item.quantity += change;
+    if (item.quantity <= 0) {
+        cart = cart.filter(i => i.cartItemId !== cartItemId);
+    }
+    updateCartUI();
+}
+
+function getCartTotal() {
+    return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
+}
+
+function updateCartUI() {
+    const container = document.getElementById("cart-items");
+    const count = document.getElementById("cart-count");
+    const total = document.getElementById("cart-total");
+
+    container.innerHTML = "";
+
+    if (cart.length === 0) {
+        container.innerHTML = `<p class="text-gray-500 text-sm italic">Keranjang masih kosong.</p>`;
+        count.innerText = "0";
+        total.innerText = "Rp 0";
+        return;
+    }
+
+    let totalCount = 0;
+    cart.forEach(item => {
+        totalCount += item.quantity;
+        let toppingInfo = "";
+        if (item.toppings && item.toppings.length > 0) {
+            toppingInfo = `<p class="text-[11px] text-gray-500 leading-tight">Topping: ${item.toppings.join(", ")}</p>`;
+        } else if(item.toppings && item.toppings.length === 0) {
+            toppingInfo = `<p class="text-[11px] text-gray-400 italic leading-tight">Tanpa Topping</p>`;
+        }
+
+        container.innerHTML += `
+        <div class="flex justify-between items-center border-b pb-2">
+            <div class="pr-2">
+                <h4 class="font-semibold text-sm text-gray-800">${item.name}</h4>
+                ${toppingInfo}
+                <p class="text-xs text-gray-500 mt-1">${formatRupiah(item.price)} × ${item.quantity}</p>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button onclick="changeQuantityByCartId(${item.cartItemId}, -1)" class="bg-gray-200 px-2 py-1 rounded text-xs font-bold hover:bg-gray-300">-</button>
+                <span class="text-sm font-semibold">${item.quantity}</span>
+                <button onclick="changeQuantityByCartId(${item.cartItemId}, 1)" class="bg-gray-200 px-2 py-1 rounded text-xs font-bold hover:bg-gray-300">+</button>
+            </div>
+        </div>
+        `;
+    });
+
+    count.innerText = totalCount;
+    total.innerText = formatRupiah(getCartTotal());
+}
+
+function updateCheckoutStatus() {
+    const button = document.getElementById("checkoutButton");
+    const buttonText = document.getElementById("checkoutButtonText");
+    const status = document.getElementById("checkoutStatus");
+    const openBadge = document.getElementById("openBadge");
+    const tag = document.getElementById("store-status-tag");
+
+    if (isCheckoutOpen()) {
+        button.disabled = false;
+        button.className = "w-full bg-orange-600 hover:bg-orange-700 text-white py-3 rounded-lg font-bold transition cursor-pointer";
+        buttonText.innerText = "Checkout";
+        status.innerText = "Buka pukul 06.00 - 15.15 WIB";
+        status.className = "text-center text-xs mt-2 text-gray-500";
+        
+        openBadge.classList.remove("hidden");
+        tag.className = "text-xs px-3 py-1 rounded-full font-bold bg-green-100 text-green-700";
+        tag.innerText = "● BUKA";
+    } else {
+        button.disabled = true;
+        button.className = "w-full bg-gray-400 text-white py-3 rounded-lg font-bold cursor-not-allowed";
+        buttonText.innerText = "Checkout Ditutup";
+        status.innerText = "Kantin buka kembali pukul 06.00 WIB";
+        status.className = "text-center text-xs mt-2 text-red-500 font-semibold";
+        
+        openBadge.classList.add("hidden");
+        tag.className = "text-xs px-3 py-1 rounded-full font-bold bg-red-100 text-red-700";
+        tag.innerText = "● TUTUP";
+    }
+}
+
+function openCheckout() {
+    if (!isCheckoutOpen()) {
+        alert("Checkout sedang ditutup.\n\nJam operasional: 06.00 - 15.15 WIB.");
+        return;
+    }
+
+    if (cart.length === 0) {
+        alert("Keranjang masih kosong!");
+        return;
+    }
+
+    document.getElementById("checkoutModal").classList.remove("hidden");
+    document.getElementById("checkoutTotal").innerText = formatRupiah(getCartTotal());
+}
+
+function closeCheckout() {
+    document.getElementById("checkoutModal").classList.add("hidden");
+}
+
+function showPaymentInfo() {
+    const selected = document.querySelector('input[name="payment"]:checked');
+    const info = document.getElementById("paymentInfo");
+
+    if (!selected) {
+        info.classList.add("hidden");
+        return;
+    }
+
+    info.classList.remove("hidden");
+
+    if (selected.value === "Transfer") {
+        info.innerHTML = `
+            <div class="font-bold text-gray-800 mb-1"><i class="fa-solid fa-building-columns text-blue-600 mr-1"></i> Transfer Bank</div>
+            <p class="text-gray-600 text-xs">BCA: <b>1234567890</b> a.n Kantin Food Mate</p>
+            <div class="mt-3 bg-amber-100 border-l-4 border-amber-500 text-amber-800 p-2 text-xs rounded">
+                <p class="font-bold flex items-center"><i class="fa-solid fa-triangle-exclamation mr-1 text-amber-600"></i> PERHATIAN:</p>
+                <p class="mt-0.5">Jangan lupa <b>SCREENSHOT BUKTI TRANSFER</b> dan kirimkan via WhatsApp!</p>
+            </div>
+        `;
+    } else if (selected.value === "E-Wallet") {
+        info.innerHTML = `
+            <div class="font-bold text-gray-800 mb-1"><i class="fa-solid fa-wallet text-purple-600 mr-1"></i> E-Wallet</div>
+            <p class="text-gray-600 text-xs">DANA / GoPay / OVO: <b>085876648286</b></p>
+            <div class="mt-3 bg-amber-100 border-l-4 border-amber-500 text-amber-800 p-2 text-xs rounded">
+                <p class="font-bold flex items-center"><i class="fa-solid fa-triangle-exclamation mr-1 text-amber-600"></i> PERHATIAN:</p>
+                <p class="mt-0.5">Wajib <b>SCREENSHOT BUKTI TRANSAKSI</b> e-wallet Anda!</p>
+            </div>
+        `;
+    } else if (selected.value === "COD") {
+        info.innerHTML = `
+            <div class="font-bold text-gray-800 mb-1"><i class="fa-solid fa-money-bill-wave text-green-600 mr-1"></i> COD (Bayar di Tempat)</div>
+            <p class="text-gray-600 text-xs">Pembayaran dilakukan secara tunai saat makanan diserahkan.</p>
+        `;
+    }
+}
+
+function confirmOrder() {
+    const name = document.getElementById("customerName").value.trim();
+    const customerClass = document.getElementById("customerClass").value.trim();
+    const note = document.getElementById("orderNote").value.trim() || "-";
+    const payment = document.querySelector('input[name="payment"]:checked');
+
+    if (!name || !customerClass) {
+        alert("Mohon isi Nama dan Kelas/Lokasi Anda.");
+        return;
+    }
+
+    if (!payment) {
+        alert("Pilih salah satu metode pembayaran.");
+        return;
+    }
+
+    let message = `*PESANAN BARU - FOOD MATE*\n\n`;
+    message += `*Nama:* ${name}\n`;
+    message += `*Kelas/Lokasi:* ${customerClass}\n`;
+    message += `*Metode Pembayaran:* ${payment.value}\n`;
+    message += `*Catatan:* ${note}\n\n`;
+    message += `*Rincian Pesanan:*\n`;
+
+    cart.forEach(item => {
+        message += `- ${item.name} (${item.quantity}x) = ${formatRupiah(item.price * item.quantity)}\n`;
+        if (item.toppings && item.toppings.length > 0) {
+            message += `  *Topping:* ${item.toppings.join(", ")}\n`;
+        }
+    });
+
+    message += `\n*Total Bayar:* ${formatRupiah(getCartTotal())}`;
+
+    const phoneNumber = "6285876648286";
+    const waUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+    
+    window.open(waUrl, "_blank");
+}
+
+function toggleCart() {
+    document.getElementById("cart-section").scrollIntoView({ behavior: 'smooth' });
+}
+renderMenu();
+updateCartUI();
+updateCheckoutStatus();
+
+setInterval(() => {
+    updateCheckoutStatus();
+}, 10000);
+</script>
+
+</body>
+</html>
